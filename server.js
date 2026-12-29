@@ -37,11 +37,10 @@ const supabase = process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_K
     )
   : null;
 
-const brevoClient = brevo.ApiClient.instance;
-if (process.env.BREVO_API_KEY) {
-  brevoClient.authentications["api-key"].apiKey = process.env.BREVO_API_KEY;
-}
 const transactionalEmail = new brevo.TransactionalEmailsApi();
+if (process.env.BREVO_API_KEY) {
+  transactionalEmail.authentications.apiKey.apiKey = process.env.BREVO_API_KEY;
+}
 
 async function sendEmail(toEmail, subject, textContent) {
   if (!process.env.BREVO_API_KEY) throw new Error("BREVO_API_KEY is not configured.");
@@ -143,7 +142,7 @@ app.patch("/api/submissions/:id/status", async (req, res) => {
 
       if (submission.email) {
         const replyUrl =
-          `${process.env.SITE_URL || "http://localhost:3000"}/reply.html` +
+          `${process.env.SITE_URL || "https://community-jath.onrender.com"}/reply.html` +
           `?email=${encodeURIComponent(submission.email)}&name=${encodeURIComponent(submission.mother_name || "")}`;
         await sendEmail(
           submission.email,
@@ -218,7 +217,7 @@ app.post("/api/messages/send", async (req, res) => {
     const { email, subject, message, recipient, phone } = req.body;
     if (email) {
       const replyUrl =
-        `${process.env.SITE_URL || "http://localhost:3000"}/reply.html` +
+        `${process.env.SITE_URL || "https://community-jath.onrender.com"}/reply.html` +
         `?email=${encodeURIComponent(email)}&name=${encodeURIComponent(recipient || "")}`;
       await sendEmail(
         email,

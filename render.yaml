@@ -17,4 +17,4 @@ services:
       - key: BREVO_SENDER_NAME
         value: Community Giveaway
       - key: SITE_URL
-        sync: false
+        value: https://community-jath.onrender.com
