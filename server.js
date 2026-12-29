@@ -16,6 +16,20 @@ app.use(cors());
 app.use(express.json({ limit: "4mb" }));
 app.use(express.static(__dirname));
 
+app.get("/favicon.ico", (req, res) => {
+  res.type("image/svg+xml").send(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#8debd5"/><path d="M32 16l5 11 11 5-11 5-5 11-5-11-11-5 11-5z" fill="#10172a"/></svg>'
+  );
+});
+
+app.get("/api/health", (req, res) => {
+  res.json({
+    ok: true,
+    supabaseConfigured: Boolean(supabase),
+    brevoConfigured: Boolean(process.env.BREVO_API_KEY)
+  });
+});
+
 app.use("/api", (req, res, next) => {
   if (!supabase) {
     return res.status(503).json({

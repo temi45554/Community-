@@ -38,7 +38,7 @@
   <script>
     async function renderReplies() {
       const query = document.getElementById("search").value.trim().toLowerCase();
-      const response = await fetch("/api/replies");
+      const response = await fetch("https://community-jath.onrender.com/api/replies");
       const replies = await response.json();
       const filtered = replies.filter((item) =>
         Object.values(item).join(" ").toLowerCase().includes(query)
@@ -57,7 +57,7 @@
     document.getElementById("search").addEventListener("input", renderReplies);
     document.getElementById("clear-replies").addEventListener("click", async function () {
       if (confirm("Clear all replies?")) {
-        await fetch("/api/replies", { method: "DELETE" });
+        await fetch("https://community-jath.onrender.com/api/replies", { method: "DELETE" });
         await renderReplies();
       }
     });

@@ -1,5 +1,6 @@
 const tableWrap = document.getElementById("table-wrap");
 const searchInput = document.getElementById("search");
+const API_BASE = "https://community-jath.onrender.com";
 let submissionsCache = [];
 
 function getSubmissions() {
@@ -8,7 +9,7 @@ function getSubmissions() {
 
 async function loadSubmissions() {
   try {
-    const response = await fetch("/api/submissions");
+    const response = await fetch(API_BASE + "/api/submissions");
     if (!response.ok) throw new Error("Could not load submissions.");
     const rows = await response.json();
     submissionsCache = rows.map((item) => ({
@@ -122,7 +123,7 @@ if (tableWrap) {
     const selected = submissions.find((item) => String(item.id) === button.dataset.id);
     if (!selected) return;
     try {
-      const response = await fetch(`/api/submissions/${button.dataset.id}/status`, {
+      const response = await fetch(`${API_BASE}/api/submissions/${button.dataset.id}/status`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: button.dataset.action })
@@ -144,7 +145,7 @@ const clearButton = document.getElementById("clear-submissions");
 if (clearButton) {
   clearButton.addEventListener("click", async () => {
     if (confirm("Clear all submissions?")) {
-      await fetch("/api/submissions", { method: "DELETE" });
+      await fetch(API_BASE + "/api/submissions", { method: "DELETE" });
       await renderCurrentPage();
     }
   });

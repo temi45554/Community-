@@ -56,10 +56,11 @@
   </div>
   <script src="admin.js"></script>
   <script>
+    const API_BASE = "https://community-jath.onrender.com";
     let selectedUser = null;
 
     async function renderUsers() {
-      const response = await fetch("/api/submissions");
+      const response = await fetch(API_BASE + "/api/submissions");
       const submissions = await response.json();
       const query = document.getElementById("search").value.trim().toLowerCase();
       const users = submissions.filter((item) =>
@@ -83,7 +84,7 @@
       if (!button) return;
       document.querySelectorAll(".user-button").forEach((item) => item.classList.remove("active"));
       button.classList.add("active");
-      const response = await fetch("/api/submissions");
+      const response = await fetch(API_BASE + "/api/submissions");
       const submissions = await response.json();
       selectedUser = submissions.find((item) => String(item.id) === button.dataset.id);
       document.getElementById("recipient").value =
@@ -101,7 +102,7 @@
         return false;
       }
       if (method === "email") {
-        const response = await fetch("/api/messages/send", {
+        const response = await fetch(API_BASE + "/api/messages/send", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -140,7 +141,7 @@
     });
 
     async function renderHistory() {
-      const response = await fetch("/api/message-drafts");
+      const response = await fetch(API_BASE + "/api/message-drafts");
       const history = await response.json();
       document.getElementById("draft-history").innerHTML = history.length
         ? history.map((item) =>
@@ -150,7 +151,7 @@
     }
 
     async function renderPublicInbox() {
-      const response = await fetch("/api/public-messages");
+      const response = await fetch(API_BASE + "/api/public-messages");
       const inbox = await response.json();
       document.getElementById("public-inbox").innerHTML = inbox.length
         ? inbox.map((item) =>

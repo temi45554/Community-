@@ -63,7 +63,7 @@
       const formData = new FormData(event.currentTarget);
 
       try {
-        const response = await fetch("/api/replies", {
+        const response = await fetch("https://community-jath.onrender.com/api/replies", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
