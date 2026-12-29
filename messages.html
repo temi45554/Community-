@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Messages - Admin</title>
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body data-admin-page="messages">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">✦</span> Admin</div>
+      <nav class="nav">
+        <a href="admin.html">Dashboard</a>
+        <a href="all-forms.html">All Forms</a>
+        <a href="pending.html">Pending</a>
+        <a href="accepted.html">Accepted</a>
+        <a href="rejected.html">Rejected</a>
+        <a href="pictures.html">Pictures</a>
+        <a class="active" href="messages.html">Messages</a>
+        <a href="replies.html">Replies</a>
+      </nav>
+    </aside>
+    <main>
+      <div class="topbar">
+        <h1>Message Users</h1>
+        <input class="search" id="search" type="search" placeholder="Search users">
+      </div>
+      <section class="panel">
+        <div class="panel-header"><h2>User Messages</h2></div>
+        <div class="message-grid">
+          <div class="user-list" id="user-list"></div>
+          <form class="message-form" id="message-form">
+            <label for="recipient">Selected Recipient</label>
+            <input id="recipient" type="text" readonly placeholder="Select a user">
+            <label for="subject">Email Subject</label>
+            <input id="subject" type="text" value="Community Giveaway Update">
+            <label for="message">Message</label>
+            <textarea id="message" required></textarea>
+            <div class="message-actions">
+              <button class="send-button" type="submit">Open Email Draft</button>
+              <button class="send-button sms" id="sms-button" type="button">Open SMS Draft</button>
+            </div>
+          </form>
+        </div>
+      </section>
+      <section class="panel message-history">
+        <div class="panel-header"><h2>Recent Draft History</h2></div>
+        <div id="draft-history"></div>
+      </section>
+      <section class="panel message-history">
+        <div class="panel-header"><h2>Messages From the Public Website</h2></div>
+        <div id="public-inbox"></div>
+      </section>
+    </main>
+  </div>
+  <script src="admin.js"></script>
+  <script>
+    let selectedUser = null;
+
+    async function renderUsers() {
+      const response = await fetch("/api/submissions");
+      const submissions = await response.json();
+      const query = document.getElementById("search").value.trim().toLowerCase();
+      const users = submissions.filter((item) =>
+        Object.values(item).join(" ").toLowerCase().includes(query)
+      );
+      const list = document.getElementById("user-list");
+
+      list.innerHTML = users.length
+        ? users.map((item) => `
+            <button class="user-button" type="button" data-id="${item.id}">
+            <strong>${item.mother_name || "Unnamed submission"}</strong>
+            <span>${item.email || "No email"} | ${item.phone || "No phone"}</span>
+            </button>`).join("")
+        : '<div class="empty">No users found.</div>';
+    }
+
+    document.getElementById("search").addEventListener("input", renderUsers);
+
+    document.getElementById("user-list").addEventListener("click", async (event) => {
+      const button = event.target.closest("[data-id]");
+      if (!button) return;
+      document.querySelectorAll(".user-button").forEach((item) => item.classList.remove("active"));
+      button.classList.add("active");
+      const response = await fetch("/api/submissions");
+      const submissions = await response.json();
+      selectedUser = submissions.find((item) => String(item.id) === button.dataset.id);
+      document.getElementById("recipient").value =
+        `${selectedUser.mother_name || "Unnamed"} - ${selectedUser.email || "No email"} | ${selectedUser.phone || "No phone"}`;
+    });
+
+    async function saveDraft(method) {
+      if (!selectedUser) {
+        showToast("Select a user first.");
+        return false;
+      }
+      const message = document.getElementById("message").value.trim();
+      if (!message) {
+        showToast("Enter a message first.");
+        return false;
+      }
+      if (method === "email") {
+        const response = await fetch("/api/messages/send", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            submissionId: selectedUser.id,
+            recipient: selectedUser.mother_name,
+            email: selectedUser.email,
+            phone: selectedUser.phone,
+            subject: document.getElementById("subject").value,
+            message
+          })
+        });
+        if (!response.ok) throw new Error((await response.json()).error || "Email send failed.");
+      }
+      renderHistory();
+      showToast(method === "email" ? "Email sent successfully." : "SMS draft saved.");
+      return true;
+    }
+
+    document.getElementById("message-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!(await saveDraft("email"))) return;
+      if (!selectedUser.email) {
+        showToast("This user has no email address.");
+        return;
+      }
+    });
+
+    document.getElementById("sms-button").addEventListener("click", async () => {
+      if (!(await saveDraft("sms"))) return;
+      if (!selectedUser.phone) {
+        showToast("This user has no phone number.");
+        return;
+      }
+      const message = document.getElementById("message").value;
+      window.location.href = "sms:" + encodeURIComponent(selectedUser.phone) + "?body=" + encodeURIComponent(message);
+    });
+
+    async function renderHistory() {
+      const response = await fetch("/api/message-drafts");
+      const history = await response.json();
+      document.getElementById("draft-history").innerHTML = history.length
+        ? history.map((item) =>
+            `<div class="history-item"><strong>${(item.method || "email").toUpperCase()}</strong> - ${item.recipient || "Unnamed"}<br>${item.message}<br><small>${new Date(item.created_at).toLocaleString()}</small></div>`
+          ).join("")
+        : '<div class="empty">No message drafts yet.</div>';
+    }
+
+    async function renderPublicInbox() {
+      const response = await fetch("/api/public-messages");
+      const inbox = await response.json();
+      document.getElementById("public-inbox").innerHTML = inbox.length
+        ? inbox.map((item) =>
+            `<div class="history-item"><strong>${item.name || "Unnamed"}</strong> - ${item.email || "No email"}<br>${item.message}<br><small>${new Date(item.created_at).toLocaleString()}</small></div>`
+          ).join("")
+        : '<div class="empty">No public messages yet.</div>';
+    }
+
+    renderUsers();
+    renderHistory();
+    renderPublicInbox();
+  </script>
+</body>
+</html>
