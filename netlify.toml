@@ -8,6 +8,51 @@
   status = 200
 
 [[redirects]]
+  from = "/admin"
+  to = "/admin.html"
+  status = 200
+
+[[redirects]]
+  from = "/all-forms"
+  to = "/all-forms.html"
+  status = 200
+
+[[redirects]]
+  from = "/pending"
+  to = "/pending.html"
+  status = 200
+
+[[redirects]]
+  from = "/accepted"
+  to = "/accepted.html"
+  status = 200
+
+[[redirects]]
+  from = "/rejected"
+  to = "/rejected.html"
+  status = 200
+
+[[redirects]]
+  from = "/pictures"
+  to = "/pictures.html"
+  status = 200
+
+[[redirects]]
+  from = "/messages"
+  to = "/messages.html"
+  status = 200
+
+[[redirects]]
+  from = "/replies"
+  to = "/replies.html"
+  status = 200
+
+[[redirects]]
+  from = "/reply"
+  to = "/reply.html"
+  status = 200
+
+[[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200

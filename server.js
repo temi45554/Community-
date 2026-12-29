@@ -14,7 +14,22 @@ const upload = multer({
 
 app.use(cors());
 app.use(express.json({ limit: "4mb" }));
-app.use(express.static(__dirname));
+app.use(express.static(__dirname, { extensions: ["html"] }));
+
+app.get(["/admin", "/all-forms", "/pending", "/accepted", "/rejected", "/pictures", "/messages", "/replies", "/reply"], (req, res, next) => {
+  const pageNames = {
+    "/admin": "admin",
+    "/all-forms": "all-forms",
+    "/pending": "pending",
+    "/accepted": "accepted",
+    "/rejected": "rejected",
+    "/pictures": "pictures",
+    "/messages": "messages",
+    "/replies": "replies",
+    "/reply": "reply"
+  };
+  res.sendFile(__dirname + "/" + pageNames[req.path] + ".html");
+});
 
 app.get("/favicon.ico", (req, res) => {
   res.type("image/svg+xml").sendFile(__dirname + "/favicon.svg");
@@ -178,7 +193,7 @@ app.patch("/api/submissions/:id/status", async (req, res) => {
 
       if (submission.email) {
         const replyUrl =
-          `${process.env.SITE_URL || "https://community-jath.onrender.com"}/reply.html` +
+          `${process.env.SITE_URL || "https://community-jath.onrender.com"}/reply` +
           `?email=${encodeURIComponent(submission.email)}&name=${encodeURIComponent(submission.mother_name || "")}`;
         await sendEmail(
           submission.email,
@@ -253,7 +268,7 @@ app.post("/api/messages/send", async (req, res) => {
     const { email, subject, message, recipient, phone } = req.body;
     if (email) {
       const replyUrl =
-        `${process.env.SITE_URL || "https://community-jath.onrender.com"}/reply.html` +
+        `${process.env.SITE_URL || "https://community-jath.onrender.com"}/reply` +
         `?email=${encodeURIComponent(email)}&name=${encodeURIComponent(recipient || "")}`;
       await sendEmail(
         email,
