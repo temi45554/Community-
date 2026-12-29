@@ -102,7 +102,19 @@ async function sendEmail(toEmail, subject, textContent) {
     email: process.env.BREVO_SENDER_EMAIL
   };
   message.to = [{ email: toEmail }];
+  message.replyTo = {
+    name: process.env.BREVO_SENDER_NAME || "Community Giveaway",
+    email: process.env.BREVO_SENDER_EMAIL
+  };
   message.textContent = textContent;
+  message.htmlContent =
+    "<html><body style=\"font-family:Arial,sans-serif;color:#202124;line-height:1.6\">" +
+    textContent
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/\n/g, "<br>") +
+    "</body></html>";
   const result = await transactionalEmail.sendTransacEmail(message);
   const messageId =
     result && result.body ? (result.body.messageId || result.body.messageIds || null) : null;
