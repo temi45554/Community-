@@ -17,9 +17,7 @@ app.use(express.json({ limit: "4mb" }));
 app.use(express.static(__dirname));
 
 app.get("/favicon.ico", (req, res) => {
-  res.type("image/svg+xml").send(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#8debd5"/><path d="M32 16l5 11 11 5-11 5-5 11-5-11-11-5 11-5z" fill="#10172a"/></svg>'
-  );
+  res.type("image/svg+xml").sendFile(__dirname + "/favicon.svg");
 });
 
 app.get("/api/health", (req, res) => {
@@ -50,6 +48,27 @@ const supabase = process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_K
       { auth: { persistSession: false } }
     )
   : null;
+
+async function ensureSubmissionPictureBucket() {
+  if (!supabase) return;
+  const { data: buckets, error: listError } = await supabase.storage.listBuckets();
+  if (listError) {
+    console.error("Could not inspect Supabase storage buckets:", listError.message);
+    return;
+  }
+  if (buckets.some((bucket) => bucket.id === "submission-pictures")) return;
+  const { error: createError } = await supabase.storage.createBucket("submission-pictures", {
+    public: true,
+    fileSizeLimit: 2 * 1024 * 1024
+  });
+  if (createError) {
+    console.error("Could not create submission-pictures bucket:", createError.message);
+  } else {
+    console.log("Created submission-pictures storage bucket.");
+  }
+}
+
+ensureSubmissionPictureBucket();
 
 const transactionalEmail = new brevo.TransactionalEmailsApi();
 if (process.env.BREVO_API_KEY) {
@@ -85,12 +104,15 @@ app.post("/api/submissions", upload.single("picture"), async (req, res) => {
           contentType: req.file.mimetype,
           upsert: false
         });
-      if (uploadError) throw uploadError;
-
-      const { data } = supabase.storage
-        .from("submission-pictures")
-        .getPublicUrl(safeName);
-      pictureUrl = data.publicUrl;
+      if (uploadError) {
+        console.error("Picture upload failed:", uploadError.message);
+        pictureUrl = null;
+      } else {
+        const { data } = supabase.storage
+          .from("submission-pictures")
+          .getPublicUrl(safeName);
+        pictureUrl = data.publicUrl;
+      }
     }
 
     const { data, error } = await supabase

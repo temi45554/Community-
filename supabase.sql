@@ -45,6 +45,10 @@ create table if not exists public.message_drafts (
   method text
 );
 
+insert into storage.buckets (id, name, public)
+values ('submission-pictures', 'submission-pictures', true)
+on conflict (id) do update set public = true;
+
 alter table public.submissions enable row level security;
 alter table public.public_messages enable row level security;
 alter table public.replies enable row level security;
