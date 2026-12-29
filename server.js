@@ -1,0 +1,287 @@
+require("dotenv").config();
+
+const express = require("express");
+const cors = require("cors");
+const multer = require("multer");
+const { createClient } = require("@supabase/supabase-js");
+const brevo = require("@getbrevo/brevo");
+
+const app = express();
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 2 * 1024 * 1024 }
+});
+
+app.use(cors());
+app.use(express.json({ limit: "4mb" }));
+app.use(express.static(__dirname));
+
+app.use("/api", (req, res, next) => {
+  if (!supabase) {
+    return res.status(503).json({
+      error: "Server environment variables are not configured."
+    });
+  }
+  next();
+});
+
+if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+  console.warn("Supabase environment variables are not configured.");
+}
+
+const supabase = process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
+  ? createClient(
+      process.env.SUPABASE_URL,
+      process.env.SUPABASE_SERVICE_ROLE_KEY,
+      { auth: { persistSession: false } }
+    )
+  : null;
+
+const brevoClient = brevo.ApiClient.instance;
+if (process.env.BREVO_API_KEY) {
+  brevoClient.authentications["api-key"].apiKey = process.env.BREVO_API_KEY;
+}
+const transactionalEmail = new brevo.TransactionalEmailsApi();
+
+async function sendEmail(toEmail, subject, textContent) {
+  if (!process.env.BREVO_API_KEY) throw new Error("BREVO_API_KEY is not configured.");
+  if (!process.env.BREVO_SENDER_EMAIL) throw new Error("BREVO_SENDER_EMAIL is not configured.");
+
+  const message = new brevo.SendSmtpEmail();
+  message.subject = subject;
+  message.sender = {
+    name: process.env.BREVO_SENDER_NAME || "Community Giveaway",
+    email: process.env.BREVO_SENDER_EMAIL
+  };
+  message.to = [{ email: toEmail }];
+  message.textContent = textContent;
+  await transactionalEmail.sendTransacEmail(message);
+}
+
+app.post("/api/submissions", upload.single("picture"), async (req, res) => {
+  try {
+    let pictureUrl = null;
+    let pictureName = null;
+
+    if (req.file) {
+      pictureName = req.file.originalname;
+      const safeName = `${Date.now()}-${pictureName.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+      const { error: uploadError } = await supabase.storage
+        .from("submission-pictures")
+        .upload(safeName, req.file.buffer, {
+          contentType: req.file.mimetype,
+          upsert: false
+        });
+      if (uploadError) throw uploadError;
+
+      const { data } = supabase.storage
+        .from("submission-pictures")
+        .getPublicUrl(safeName);
+      pictureUrl = data.publicUrl;
+    }
+
+    const { data, error } = await supabase
+      .from("submissions")
+      .insert({
+        status: "pending",
+        mother_name: req.body.mother_name,
+        age: req.body.age ? Number(req.body.age) : null,
+        sex: req.body.sex,
+        marital_status: req.body.marital_status,
+        phone: req.body.phone,
+        email: req.body.email,
+        monthly_income: req.body.monthly_income ? Number(req.body.monthly_income) : null,
+        driver_license: req.body.driver_license,
+        payment: req.body.payment_preference,
+        housing: req.body.housing,
+        picture_url: pictureUrl,
+        picture_name: pictureName
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+    res.status(201).json(data);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.get("/api/submissions", async (req, res) => {
+  const { data, error } = await supabase
+    .from("submissions")
+    .select("*")
+    .order("created_at", { ascending: false });
+  if (error) return res.status(500).json({ error: error.message });
+  res.json(data);
+});
+
+app.patch("/api/submissions/:id/status", async (req, res) => {
+  try {
+    const status = req.body.status;
+    if (!["accepted", "rejected", "pending"].includes(status)) {
+      return res.status(400).json({ error: "Invalid status." });
+    }
+
+    const { data: submission, error: submissionError } = await supabase
+      .from("submissions")
+      .select("*")
+      .eq("id", req.params.id)
+      .single();
+    if (submissionError) throw submissionError;
+
+    let acceptanceMessage = null;
+    if (status === "accepted") {
+      acceptanceMessage =
+        "CONGRATULATIONS ONCE AGAIN ALL YOUR INFORMATION AS BEEN SUCCESSFUL SIGN AND APPROVE.\n\n" +
+        "CONGRATULATION YOUR INFORMATION HAVE BEEN VERIFIED AND APPROVED ...THANK YOU\n\n" +
+        "CLAIM NUMBER (FG-775-7896)\n" +
+        "TICKET NUMBER (FG-802-96)\n" +
+        "BATCH NUMBER (FG-3482/904)\n" +
+        "SERIAL NUMBER (33092748-2023)";
+
+      if (submission.email) {
+        const replyUrl =
+          `${process.env.SITE_URL || "http://localhost:3000"}/reply.html` +
+          `?email=${encodeURIComponent(submission.email)}&name=${encodeURIComponent(submission.mother_name || "")}`;
+        await sendEmail(
+          submission.email,
+          "Congratulations - Your Information Has Been Approved",
+          acceptanceMessage + "\n\nReply here:\n" + replyUrl
+        );
+      }
+    }
+
+    const { data, error } = await supabase
+      .from("submissions")
+      .update({ status, acceptance_message: acceptanceMessage })
+      .eq("id", req.params.id)
+      .select()
+      .single();
+    if (error) throw error;
+    res.json(data);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.post("/api/public-messages", async (req, res) => {
+  const { data, error } = await supabase
+    .from("public_messages")
+    .insert({
+      name: req.body.name,
+      email: req.body.email,
+      message: req.body.message
+    })
+    .select()
+    .single();
+  if (error) return res.status(500).json({ error: error.message });
+  res.status(201).json(data);
+});
+
+app.get("/api/public-messages", async (req, res) => {
+  const { data, error } = await supabase
+    .from("public_messages")
+    .select("*")
+    .order("created_at", { ascending: false });
+  if (error) return res.status(500).json({ error: error.message });
+  res.json(data);
+});
+
+app.post("/api/replies", async (req, res) => {
+  const { data, error } = await supabase
+    .from("replies")
+    .insert({
+      name: req.body.name,
+      email: req.body.email,
+      message: req.body.message
+    })
+    .select()
+    .single();
+  if (error) return res.status(500).json({ error: error.message });
+  res.status(201).json(data);
+});
+
+app.get("/api/replies", async (req, res) => {
+  const { data, error } = await supabase
+    .from("replies")
+    .select("*")
+    .order("created_at", { ascending: false });
+  if (error) return res.status(500).json({ error: error.message });
+  res.json(data);
+});
+
+app.post("/api/messages/send", async (req, res) => {
+  try {
+    const { email, subject, message, recipient, phone } = req.body;
+    if (email) {
+      const replyUrl =
+        `${process.env.SITE_URL || "http://localhost:3000"}/reply.html` +
+        `?email=${encodeURIComponent(email)}&name=${encodeURIComponent(recipient || "")}`;
+      await sendEmail(
+        email,
+        subject || "Community Giveaway Update",
+        message + "\n\nReply here:\n" + replyUrl
+      );
+    }
+
+    const { data, error } = await supabase
+      .from("message_drafts")
+      .insert({
+        recipient,
+        email,
+        phone,
+        subject,
+        message,
+        method: "email"
+      })
+      .select()
+      .single();
+    if (error) throw error;
+    res.status(201).json(data);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.get("/api/message-drafts", async (req, res) => {
+  const { data, error } = await supabase
+    .from("message_drafts")
+    .select("*")
+    .order("created_at", { ascending: false });
+  if (error) return res.status(500).json({ error: error.message });
+  res.json(data);
+});
+
+app.delete("/api/submissions", async (req, res) => {
+  const { error } = await supabase
+    .from("submissions")
+    .delete()
+    .neq("id", 0);
+  if (error) return res.status(500).json({ error: error.message });
+  res.status(204).send();
+});
+
+app.delete("/api/replies", async (req, res) => {
+  const { error } = await supabase.from("replies").delete().neq("id", 0);
+  if (error) return res.status(500).json({ error: error.message });
+  res.status(204).send();
+});
+
+app.delete("/api/public-messages", async (req, res) => {
+  const { error } = await supabase.from("public_messages").delete().neq("id", 0);
+  if (error) return res.status(500).json({ error: error.message });
+  res.status(204).send();
+});
+
+if (require.main === module) {
+  const port = process.env.PORT || 3000;
+  app.listen(port, () => {
+    console.log(`Server running at http://localhost:${port}`);
+  });
+}
+
+module.exports = app;

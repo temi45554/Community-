@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Replies - Admin</title>
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body data-admin-page="replies">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">✦</span> Admin</div>
+      <nav class="nav">
+        <a href="admin.html">Dashboard</a>
+        <a href="all-forms.html">All Forms</a>
+        <a href="pending.html">Pending</a>
+        <a href="accepted.html">Accepted</a>
+        <a href="rejected.html">Rejected</a>
+        <a href="pictures.html">Pictures</a>
+        <a href="messages.html">Messages</a>
+        <a class="active" href="replies.html">Replies</a>
+      </nav>
+    </aside>
+    <main>
+      <div class="topbar">
+        <h1>Public Replies</h1>
+        <input class="search" id="search" type="search" placeholder="Search replies">
+      </div>
+      <section class="panel">
+        <div class="panel-header">
+          <h2>User Replies</h2>
+          <button class="clear-button" id="clear-replies" type="button">Clear All</button>
+        </div>
+        <div id="reply-list"></div>
+      </section>
+    </main>
+  </div>
+  <script>
+    async function renderReplies() {
+      const query = document.getElementById("search").value.trim().toLowerCase();
+      const response = await fetch("/api/replies");
+      const replies = await response.json();
+      const filtered = replies.filter((item) =>
+        Object.values(item).join(" ").toLowerCase().includes(query)
+      );
+
+      document.getElementById("reply-list").innerHTML = filtered.length
+        ? filtered.map((item) => `
+            <div class="history-item">
+              <strong>${item.name || "Unnamed"}</strong> - ${item.email || "No email"}<br>
+              ${item.message}<br>
+              <small>${new Date(item.created_at).toLocaleString()}</small>
+            </div>`).join("")
+        : '<div class="empty">No replies found.</div>';
+    }
+
+    document.getElementById("search").addEventListener("input", renderReplies);
+    document.getElementById("clear-replies").addEventListener("click", async function () {
+      if (confirm("Clear all replies?")) {
+        await fetch("/api/replies", { method: "DELETE" });
+        await renderReplies();
+      }
+    });
+    window.addEventListener("storage", renderReplies);
+    renderReplies();
+  </script>
+</body>
+</html>

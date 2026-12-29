@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rejected Forms - Admin</title>
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body data-admin-page="rejected">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">✦</span> Admin</div>
+      <nav class="nav">
+        <a href="admin.html">Dashboard</a><a href="all-forms.html">All Forms</a>
+        <a href="pending.html">Pending</a><a href="accepted.html">Accepted</a>
+        <a class="active" href="rejected.html">Rejected</a><a href="pictures.html">Pictures</a><a href="messages.html">Messages</a><a href="replies.html">Replies</a>
+      </nav>
+    </aside>
+    <main>
+      <div class="topbar"><h1>Rejected Forms</h1><input class="search" id="search" type="search" placeholder="Search rejected forms"></div>
+      <div class="stats">
+        <div class="stat"><span>Total</span><strong id="total-count">0</strong></div>
+        <div class="stat"><span>Pending</span><strong id="pending-count">0</strong></div>
+        <div class="stat"><span>Accepted</span><strong id="accepted-count">0</strong></div>
+        <div class="stat"><span>Rejected</span><strong id="rejected-count">0</strong></div>
+      </div>
+      <section class="panel"><div class="panel-header"><h2>Rejected Submissions</h2></div><div class="table-wrap" id="table-wrap"></div></section>
+    </main>
+  </div>
+  <script src="admin.js"></script>
+</body>
+</html>

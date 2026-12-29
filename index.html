@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10172a">
+  <title>Community Giveaway</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #10172a;
+      color: #f5f7ff;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 82% 10%, rgba(116, 87, 255, .25), transparent 34rem),
+        radial-gradient(ellipse at 8% 72%, rgba(42, 211, 176, .13), transparent 30rem),
+        #10172a;
+    }
+
+    a { color: #8debd5; }
+
+    .page {
+      width: calc(100% - 40px);
+      margin: 0 auto;
+      padding: 28px 0 56px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      padding: 14px 0;
+      background: rgba(16, 23, 42, .92);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid transparent;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      font-size: .95rem;
+      font-weight: 750;
+      letter-spacing: .02em;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 38px;
+      height: 38px;
+      place-items: center;
+      border-radius: 12px;
+      background: #8debd5;
+      color: #10172a;
+      font-size: 1.15rem;
+    }
+
+    .status {
+      padding: 8px 12px;
+      border: 1px solid rgba(255,255,255,.16);
+      border-radius: 999px;
+      color: #c8d0e5;
+      font-size: .78rem;
+    }
+
+    .status.admin-link {
+      text-decoration: none;
+      transition: .2s ease;
+    }
+
+    .status.admin-link:hover {
+      border-color: #8debd5;
+      color: #8debd5;
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: minmax(280px, .72fr) minmax(560px, 1.28fr);
+      align-items: start;
+      gap: clamp(36px, 7vw, 88px);
+      padding: 48px 0 40px;
+    }
+
+    .eyebrow {
+      margin: 0 0 20px;
+      color: #8debd5;
+      font-size: .78rem;
+      font-weight: 800;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      max-width: 650px;
+      margin: 0;
+      font-size: clamp(2.8rem, 7vw, 5.6rem);
+      letter-spacing: -.065em;
+      line-height: .99;
+    }
+
+    h1 span { color: #8debd5; }
+
+    .intro {
+      max-width: 580px;
+      margin: 24px 0 0;
+      color: #bdc5d9;
+      font-size: 1.06rem;
+      line-height: 1.75;
+    }
+
+    .details {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 30px;
+    }
+
+    .detail {
+      padding: 10px 13px;
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 12px;
+      background: rgba(255,255,255,.045);
+      color: #dce2f1;
+      font-size: .88rem;
+    }
+
+    .card {
+      width: 100%;
+      max-width: none;
+      justify-self: end;
+      padding: 24px 28px;
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 22px;
+      background: rgba(20, 29, 51, .88);
+      box-shadow: 0 24px 80px rgba(0,0,0,.24);
+    }
+
+    .card h2 {
+      margin: 0;
+      font-size: 1.5rem;
+      letter-spacing: -.03em;
+    }
+
+    .card-copy {
+      margin: 8px 0 16px;
+      color: #bdc5d9;
+      font-size: .92rem;
+      line-height: 1.6;
+    }
+
+    label {
+      display: block;
+      margin: 10px 0 6px;
+      color: #e7eaf4;
+      font-size: .82rem;
+      font-weight: 650;
+    }
+
+    #updates-form {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 14px;
+    }
+
+    .form-field {
+      min-width: 0;
+    }
+
+    .form-field-full,
+    .consent,
+    #updates-form button,
+    #form-message {
+      grid-column: 1 / -1;
+    }
+
+    input,
+    select {
+      width: 100%;
+      min-height: 44px;
+      padding: 0 13px;
+      border: 1px solid #39445f;
+      border-radius: 10px;
+      outline: none;
+      background: #111a30;
+      color: #f5f7ff;
+      font: inherit;
+    }
+
+    input[type="file"] {
+      padding: 8px;
+      color: #bdc5d9;
+      cursor: pointer;
+    }
+
+    input[type="file"]::file-selector-button {
+      min-height: 28px;
+      margin-right: 10px;
+      border: 0;
+      border-radius: 7px;
+      background: #8debd5;
+      color: #10172a;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 750;
+    }
+
+    #picture-preview {
+      display: none;
+      width: 120px;
+      height: 120px;
+      margin-top: 10px;
+      border: 1px solid #39445f;
+      border-radius: 10px;
+      object-fit: cover;
+    }
+
+    input:focus,
+    select:focus { border-color: #8debd5; box-shadow: 0 0 0 3px rgba(141,235,213,.14); }
+    input::placeholder { color: #8792ab; }
+
+    .consent {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin: 12px 0;
+      color: #bdc5d9;
+      font-size: .8rem;
+      line-height: 1.5;
+    }
+
+    .consent input {
+      width: 17px;
+      min-height: 17px;
+      margin: 2px 0 0;
+      accent-color: #8debd5;
+    }
+
+    button {
+      width: 100%;
+      min-height: 46px;
+      border: 0;
+      border-radius: 11px;
+      background: #8debd5;
+      color: #10172a;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 800;
+    }
+
+    button:hover { background: #a9f5e4; }
+
+    .demo-note {
+      margin: 10px 0 0;
+      color: #9da8c0;
+      font-size: .76rem;
+      line-height: 1.55;
+    }
+
+    .chat-launcher {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      z-index: 500;
+      width: 58px;
+      min-height: 58px;
+      border-radius: 50%;
+      box-shadow: 0 12px 35px rgba(0,0,0,.35);
+      font-size: 1.25rem;
+    }
+
+    .chat-widget {
+      position: fixed;
+      right: 24px;
+      bottom: 92px;
+      z-index: 500;
+      display: none;
+      width: min(360px, calc(100vw - 32px));
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 18px;
+      background: #141e34;
+      box-shadow: 0 20px 60px rgba(0,0,0,.42);
+    }
+
+    .chat-widget.open { display: block; }
+
+    .chat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      background: #1a2540;
+    }
+
+    .chat-header strong { font-size: .92rem; }
+
+    .chat-close {
+      width: 34px;
+      min-height: 34px;
+      border-radius: 50%;
+      background: transparent;
+      color: #f5f7ff;
+    }
+
+    .chat-close:hover { background: rgba(255,255,255,.08); }
+
+    .chat-body { max-height: 390px; padding: 14px; overflow-y: auto; }
+
+    .chat-form { display: grid; gap: 8px; }
+
+    .chat-form input,
+    .chat-form textarea {
+      width: 100%;
+      border: 1px solid #39445f;
+      border-radius: 9px;
+      background: #111a30;
+      color: #f5f7ff;
+      font: inherit;
+    }
+
+    .chat-form input { min-height: 40px; padding: 0 11px; }
+    .chat-form textarea { min-height: 74px; padding: 10px 11px; resize: none; }
+
+    .chat-send { min-height: 42px; }
+
+    #form-message {
+      min-height: 1.4em;
+      margin: 12px 0 0;
+      color: #8debd5;
+      font-size: .84rem;
+      line-height: 1.5;
+    }
+
+    .rules {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      padding: 26px 0;
+      border-top: 1px solid rgba(255,255,255,.14);
+      border-bottom: 1px solid rgba(255,255,255,.14);
+    }
+
+    .rules h2 {
+      margin: 0 0 8px;
+      font-size: .95rem;
+    }
+
+    .rules p, footer {
+      margin: 0;
+      color: #aeb8ce;
+      font-size: .84rem;
+      line-height: 1.65;
+    }
+
+    footer { padding-top: 22px; }
+
+    @media (max-width: 760px) {
+      .page { width: min(100% - 32px, 560px); }
+      main { grid-template-columns: 1fr; gap: 36px; padding: 68px 0 54px; }
+      #updates-form { grid-template-columns: 1fr; }
+      .rules { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <div class="brand"><span class="brand-mark" aria-hidden="true">✦</span> Community Giveaway</div>
+      <span class="status">Details to be announced</span>
+    </header>
+
+    <main>
+      <section aria-labelledby="page-title">
+        <p class="eyebrow">A little good goes a long way</p>
+        <h1>Enter for a chance to <span>win.</span></h1>
+        <p class="intro">
+          We’re preparing a community giveaway. The sponsor, prize, dates, eligibility,
+          and official rules will be published here before entries open.
+        </p>
+        <div class="details" aria-label="Giveaway information">
+          <span class="detail">Sponsor: To be announced</span>
+          <span class="detail">Prize: To be announced</span>
+          <span class="detail">No purchase necessary</span>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="entry-heading">
+        <h2 id="entry-heading">Fill Out the Form</h2>
+        <p class="card-copy"><strong>KINDLY SEND US THE PICTURE OF YOURS RAISING YOUR TWO FINGER UP....</strong></p>
+        <p class="card-copy"><strong>GET THIS FILLED UP ASAP AND GET BACK TO US</strong></p>
+        <p class="card-copy">FILL OUT THE FORM BELOW ACCORDINGLY ONE AFTER THE OTHER RIGHT NOW:</p>
+        <form id="updates-form">
+          <div class="form-field-full">
+            <label for="two-finger-picture">Picture of You Raising Your Two Fingers</label>
+            <input id="two-finger-picture" name="picture" type="file" accept="image/*" required>
+            <img id="picture-preview" alt="Preview of selected picture">
+          </div>
+
+          <div class="form-field">
+            <label for="mother-name">Mother Name</label>
+            <input id="mother-name" name="mother_name" autocomplete="off" placeholder="Enter mother's name" required>
+          </div>
+
+          <div class="form-field">
+            <label for="age">Your Age</label>
+            <input id="age" name="age" type="number" min="1" max="120" placeholder="Enter your age" required>
+          </div>
+
+          <div class="form-field">
+            <label for="sex">Sex</label>
+            <select id="sex" name="sex" required>
+              <option value="" selected disabled>Select sex</option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+              <option value="other">Other</option>
+              <option value="prefer-not-to-say">Prefer not to say</option>
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label for="marital-status">Married / Single</label>
+            <select id="marital-status" name="marital_status" required>
+              <option value="" selected disabled>Select status</option>
+              <option value="married">Married</option>
+              <option value="single">Single</option>
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label for="phone">Text Number</label>
+            <input id="phone" name="phone" type="tel" autocomplete="tel" placeholder="Enter your phone number" required>
+          </div>
+
+          <div class="form-field">
+            <label for="email">E-mail</label>
+            <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+          </div>
+
+          <div class="form-field">
+            <label for="income">Monthly Income</label>
+            <input id="income" name="monthly_income" type="number" min="0" step="0.01" placeholder="Enter your monthly income" required>
+          </div>
+
+          <div class="form-field">
+            <label for="driver-license">Driver Licence</label>
+            <input id="driver-license" name="driver_license" autocomplete="off" placeholder="Enter licence number or N/A" required>
+          </div>
+
+          <div class="form-field">
+            <label for="payment">Do You Want Cash or Check</label>
+            <select id="payment" name="payment_preference" required>
+              <option value="" selected disabled>Select an option</option>
+              <option value="cash">Cash</option>
+              <option value="check">Check</option>
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label for="housing">Do You Own a House or Rent Apartment</label>
+            <select id="housing" name="housing" required>
+              <option value="" selected disabled>Select an option</option>
+              <option value="own-house">Own a house</option>
+              <option value="rent-apartment">Rent apartment</option>
+            </select>
+          </div>
+
+          <label class="consent" for="consent">
+            <input id="consent" name="consent" type="checkbox" required>
+            <span>I agree to be contacted with giveaway updates. My information will not be submitted by this demo page.</span>
+          </label>
+
+          <button type="submit">Submit Form</button>
+          <p id="form-message" role="status" aria-live="polite"></p>
+        </form>
+        <p class="demo-note">Demo only: this page does not send or store information. A real entry form needs a verified sponsor, published rules, and a secure submission service.</p>
+      </section>
+    </main>
+
+    <section class="rules" aria-label="Important information">
+      <div>
+        <h2>Who can enter?</h2>
+        <p>This giveaway is for adults who meet the eligibility requirements in the final official rules. Residency restrictions, entry deadlines, and other conditions will be published by the organizer before entries open.</p>
+      </div>
+      <div>
+        <h2>How is a winner selected?</h2>
+        <p>The organizer will select the winner only after the entry period closes, using the selection method and verification process published in the official rules. Winners will be notified through the contact details provided.</p>
+      </div>
+    </section>
+
+  </div>
+
+  <section class="chat-widget" id="chat-widget" aria-label="Messages">
+    <div class="chat-header">
+      <strong>Community Support</strong>
+      <button class="chat-close" id="chat-close" type="button" aria-label="Close chat">×</button>
+    </div>
+    <div class="chat-body">
+      <form class="chat-form" id="public-message-form">
+        <input id="public-name" name="public_name" placeholder="Your name" required>
+        <input id="public-email" name="public_email" type="email" placeholder="Your email" required>
+        <textarea id="public-message" name="public_message" placeholder="Type a message..." required></textarea>
+        <button class="chat-send" type="submit">Send Message</button>
+        <p id="public-message-status" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
+  <button class="chat-launcher" id="chat-launcher" type="button" aria-label="Open messages">💬</button>
+
+  <script>
+    const pictureInput = document.getElementById("two-finger-picture");
+    const picturePreview = document.getElementById("picture-preview");
+
+    pictureInput.addEventListener("change", function () {
+      const file = pictureInput.files[0];
+
+      if (!file) {
+        picturePreview.removeAttribute("src");
+        picturePreview.style.display = "none";
+        return;
+      }
+
+      picturePreview.src = URL.createObjectURL(file);
+      picturePreview.style.display = "block";
+    });
+
+    document.getElementById("updates-form").addEventListener("submit", async function (event) {
+      event.preventDefault();
+
+      const form = event.currentTarget;
+      const picture = pictureInput.files[0];
+      const formData = new FormData(form);
+      let pictureData = "";
+
+      if (picture) {
+        if (picture.size > 2 * 1024 * 1024) {
+          document.getElementById("form-message").textContent =
+            "Please choose a picture smaller than 2 MB.";
+          return;
+        }
+
+        pictureData = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(picture);
+        });
+      }
+
+      try {
+        const response = await fetch("/api/submissions", {
+          method: "POST",
+          body: formData
+        });
+        if (!response.ok) {
+          const result = await response.json();
+          throw new Error(result.error || "Submission failed.");
+        }
+        document.getElementById("form-message").textContent =
+          "Submitted successfully.";
+        form.reset();
+        picturePreview.removeAttribute("src");
+        picturePreview.style.display = "none";
+      } catch (error) {
+        document.getElementById("form-message").textContent =
+          "Submission failed: " + error.message;
+      }
+    });
+
+    const chatWidget = document.getElementById("chat-widget");
+    document.getElementById("chat-launcher").addEventListener("click", function () {
+      chatWidget.classList.toggle("open");
+    });
+    document.getElementById("chat-close").addEventListener("click", function () {
+      chatWidget.classList.remove("open");
+    });
+
+    document.getElementById("public-message-form").addEventListener("submit", async function (event) {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const formData = new FormData(form);
+
+      try {
+        const response = await fetch("/api/public-messages", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: formData.get("public_name"),
+            email: formData.get("public_email"),
+            message: formData.get("public_message")
+          })
+        });
+        if (!response.ok) throw new Error((await response.json()).error || "Message failed.");
+        document.getElementById("public-message-status").textContent =
+          "Your message was sent successfully.";
+        form.reset();
+      } catch (error) {
+        document.getElementById("public-message-status").textContent =
+          "Your message could not be saved.";
+      }
+    });
+  </script>
+</body>
+</html>

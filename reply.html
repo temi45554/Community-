@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reply to Community Giveaway</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #10172a; color: #f5f7ff; }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 20px;
+      background: radial-gradient(ellipse at 82% 10%, rgba(116,87,255,.25), transparent 34rem), #10172a;
+    }
+    .reply-card {
+      width: min(520px, 100%); padding: 28px; border: 1px solid rgba(255,255,255,.14);
+      border-radius: 18px; background: rgba(20,29,51,.96); box-shadow: 0 24px 80px rgba(0,0,0,.28);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; font-weight: 800; }
+    .brand-mark { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 12px; background: #8debd5; color: #10172a; }
+    h1 { margin: 0 0 8px; font-size: 1.55rem; }
+    .intro { margin: 0 0 18px; color: #bdc5d9; line-height: 1.6; }
+    label { display: block; margin: 12px 0 7px; font-size: .84rem; font-weight: 700; }
+    input, textarea {
+      width: 100%; border: 1px solid #39445f; border-radius: 9px; background: #111a30;
+      color: #f5f7ff; font: inherit;
+    }
+    input { min-height: 44px; padding: 0 12px; }
+    textarea { min-height: 150px; padding: 12px; resize: vertical; }
+    input:focus, textarea:focus { outline: none; border-color: #8debd5; box-shadow: 0 0 0 3px rgba(141,235,213,.12); }
+    button {
+      width: 100%; min-height: 46px; margin-top: 14px; border: 0; border-radius: 10px;
+      background: #8debd5; color: #10172a; cursor: pointer; font: inherit; font-weight: 800;
+    }
+    #reply-status { min-height: 22px; margin: 12px 0 0; color: #8debd5; }
+  </style>
+</head>
+<body>
+  <main class="reply-card">
+    <div class="brand"><span class="brand-mark">✦</span> Community Giveaway</div>
+    <h1>Send a Reply</h1>
+    <form id="reply-form">
+      <label for="reply-name">Your Name</label>
+      <input id="reply-name" name="name" required>
+
+      <label for="reply-email">Your Email</label>
+      <input id="reply-email" name="email" type="email" required>
+
+      <label for="reply-message">Your Message</label>
+      <textarea id="reply-message" name="message" placeholder="Type your reply..." required></textarea>
+
+      <button type="submit">Send Reply</button>
+      <p id="reply-status" role="status" aria-live="polite"></p>
+    </form>
+  </main>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    document.getElementById("reply-name").value = params.get("name") || "";
+    document.getElementById("reply-email").value = params.get("email") || "";
+
+    document.getElementById("reply-form").addEventListener("submit", async function (event) {
+      event.preventDefault();
+      const formData = new FormData(event.currentTarget);
+
+      try {
+        const response = await fetch("/api/replies", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: formData.get("name"),
+            email: formData.get("email"),
+            message: formData.get("message")
+          })
+        });
+        if (!response.ok) throw new Error((await response.json()).error || "Reply failed.");
+        document.getElementById("reply-status").textContent =
+          "Reply sent successfully. Thank you.";
+        event.currentTarget.reset();
+      } catch (error) {
+        document.getElementById("reply-status").textContent =
+          "Your reply could not be saved.";
+      }
+    });
+  </script>
+</body>
+</html>
