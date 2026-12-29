@@ -39,7 +39,8 @@ app.get("/api/health", (req, res) => {
   res.json({
     ok: true,
     supabaseConfigured: Boolean(supabase),
-    brevoConfigured: Boolean(process.env.BREVO_API_KEY)
+    brevoConfigured: Boolean(process.env.BREVO_API_KEY),
+    brevoSenderConfigured: Boolean(process.env.BREVO_SENDER_EMAIL)
   });
 });
 
@@ -102,7 +103,11 @@ async function sendEmail(toEmail, subject, textContent) {
   };
   message.to = [{ email: toEmail }];
   message.textContent = textContent;
-  await transactionalEmail.sendTransacEmail(message);
+  const result = await transactionalEmail.sendTransacEmail(message);
+  const messageId =
+    result && result.body ? (result.body.messageId || result.body.messageIds || null) : null;
+  console.log(`Brevo email sent to ${toEmail}${messageId ? ` (${messageId})` : ""}`);
+  return { messageId };
 }
 
 app.post("/api/submissions", upload.single("picture"), async (req, res) => {
@@ -182,6 +187,8 @@ app.patch("/api/submissions/:id/status", async (req, res) => {
     if (submissionError) throw submissionError;
 
     let acceptanceMessage = null;
+    let emailSent = false;
+    let emailMessageId = null;
     if (status === "accepted") {
       acceptanceMessage =
         "CONGRATULATIONS ONCE AGAIN ALL YOUR INFORMATION AS BEEN SUCCESSFUL SIGN AND APPROVE.\n\n" +
@@ -195,11 +202,13 @@ app.patch("/api/submissions/:id/status", async (req, res) => {
         const replyUrl =
           `${process.env.SITE_URL || "https://community-jath.onrender.com"}/reply` +
           `?email=${encodeURIComponent(submission.email)}&name=${encodeURIComponent(submission.mother_name || "")}`;
-        await sendEmail(
+        const emailResult = await sendEmail(
           submission.email,
           "Congratulations - Your Information Has Been Approved",
           acceptanceMessage + "\n\nReply here:\n" + replyUrl
         );
+        emailSent = true;
+        emailMessageId = emailResult.messageId;
       }
     }
 
@@ -210,7 +219,7 @@ app.patch("/api/submissions/:id/status", async (req, res) => {
       .select()
       .single();
     if (error) throw error;
-    res.json(data);
+    res.json({ ...data, emailSent, emailMessageId });
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: error.message });
@@ -266,11 +275,12 @@ app.get("/api/replies", async (req, res) => {
 app.post("/api/messages/send", async (req, res) => {
   try {
     const { email, subject, message, recipient, phone } = req.body;
+    let emailResult = null;
     if (email) {
       const replyUrl =
         `${process.env.SITE_URL || "https://community-jath.onrender.com"}/reply` +
         `?email=${encodeURIComponent(email)}&name=${encodeURIComponent(recipient || "")}`;
-      await sendEmail(
+      emailResult = await sendEmail(
         email,
         subject || "Community Giveaway Update",
         message + "\n\nReply here:\n" + replyUrl
@@ -290,7 +300,11 @@ app.post("/api/messages/send", async (req, res) => {
       .select()
       .single();
     if (error) throw error;
-    res.status(201).json(data);
+    res.status(201).json({
+      ...data,
+      emailSent: Boolean(emailResult),
+      emailMessageId: emailResult?.messageId || null
+    });
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: error.message });

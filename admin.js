@@ -128,10 +128,15 @@ if (tableWrap) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: button.dataset.action })
       });
-      if (!response.ok) throw new Error((await response.json()).error || "Status update failed.");
-      showToast(button.dataset.action === "accepted"
-        ? "Submission accepted and approval email sent."
-        : "Submission rejected.");
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Status update failed.");
+      if (button.dataset.action === "accepted") {
+        showToast(result.emailSent
+          ? `Submission accepted. Email sent successfully${result.emailMessageId ? ` (ID: ${result.emailMessageId})` : "."}`
+          : "Submission accepted, but no email address was available.");
+      } else {
+        showToast("Submission rejected.");
+      }
       await renderCurrentPage();
     } catch (error) {
       showToast(error.message);

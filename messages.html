@@ -115,7 +115,9 @@
             message
           })
         });
-        if (!response.ok) throw new Error((await response.json()).error || "Email send failed.");
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Email send failed.");
+        if (!result.emailSent) throw new Error("The email service did not send the message.");
       }
       renderHistory();
       showToast(method === "email" ? "Email sent successfully." : "SMS draft saved.");
