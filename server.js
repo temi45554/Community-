@@ -91,7 +91,15 @@ if (process.env.BREVO_API_KEY) {
   transactionalEmail.authentications.apiKey.apiKey = process.env.BREVO_API_KEY;
 }
 
-async function sendEmail(toEmail, subject, textContent) {
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+async function sendEmail(toEmail, subject, textContent, htmlContent) {
   if (!process.env.BREVO_API_KEY) throw new Error("BREVO_API_KEY is not configured.");
   if (!process.env.BREVO_SENDER_EMAIL) throw new Error("BREVO_SENDER_EMAIL is not configured.");
 
@@ -107,13 +115,9 @@ async function sendEmail(toEmail, subject, textContent) {
     email: process.env.BREVO_SENDER_EMAIL
   };
   message.textContent = textContent;
-  message.htmlContent =
+  message.htmlContent = htmlContent ||
     "<html><body style=\"font-family:Arial,sans-serif;color:#202124;line-height:1.6\">" +
-    textContent
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/\n/g, "<br>") +
+    escapeHtml(textContent).replace(/\n/g, "<br>") +
     "</body></html>";
   const result = await transactionalEmail.sendTransacEmail(message);
   const messageId =
@@ -214,10 +218,30 @@ app.patch("/api/submissions/:id/status", async (req, res) => {
         const replyUrl =
           `${process.env.SITE_URL || "https://community-jath.onrender.com"}/reply` +
           `?email=${encodeURIComponent(submission.email)}&name=${encodeURIComponent(submission.mother_name || "")}`;
+        const approvalHtml =
+          '<html><body style="margin:0;padding:24px;background:#f3f5f7;font-family:Arial,sans-serif;color:#202124">' +
+          '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e5e7eb">' +
+          '<tr><td style="height:6px;background:#8debd5"></td></tr>' +
+          '<tr><td style="padding:28px 32px">' +
+          '<p style="margin:0 0 10px;color:#e17f95;font-size:12px;font-weight:700;letter-spacing:1.4px">APPLICATION APPROVED</p>' +
+          '<h1 style="margin:0 0 14px;font-size:28px;line-height:1.2">Congratulations</h1>' +
+          '<p style="margin:0 0 22px;color:#4b5563;font-size:16px;line-height:1.6">Your information has been verified and approved. Thank you for completing the form.</p>' +
+          '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:22px;border-collapse:collapse">' +
+          '<tr><td style="padding:12px 0;border-bottom:1px solid #edf0f2;font-size:14px;color:#6b7280">Name</td><td style="padding:12px 0;border-bottom:1px solid #edf0f2;text-align:right;font-size:14px;font-weight:700">' + escapeHtml(submission.mother_name || "-") + '</td></tr>' +
+          '<tr><td style="padding:12px 0;border-bottom:1px solid #edf0f2;font-size:14px;color:#6b7280">Claim number</td><td style="padding:12px 0;border-bottom:1px solid #edf0f2;text-align:right;font-size:14px;font-weight:700">FG-775-7896</td></tr>' +
+          '<tr><td style="padding:12px 0;border-bottom:1px solid #edf0f2;font-size:14px;color:#6b7280">Ticket number</td><td style="padding:12px 0;border-bottom:1px solid #edf0f2;text-align:right;font-size:14px;font-weight:700">FG-802-96</td></tr>' +
+          '<tr><td style="padding:12px 0;border-bottom:1px solid #edf0f2;font-size:14px;color:#6b7280">Batch number</td><td style="padding:12px 0;border-bottom:1px solid #edf0f2;text-align:right;font-size:14px;font-weight:700">FG-3482/904</td></tr>' +
+          '<tr><td style="padding:12px 0;border-bottom:1px solid #edf0f2;font-size:14px;color:#6b7280">Serial number</td><td style="padding:12px 0;border-bottom:1px solid #edf0f2;text-align:right;font-size:14px;font-weight:700">33092748-2023</td></tr>' +
+          '</table>' +
+          '<table role="presentation" cellspacing="0" cellpadding="0"><tr><td style="border-radius:10px;background:#ff7f9f">' +
+          '<a href="' + escapeHtml(replyUrl) + '" style="display:inline-block;padding:14px 22px;color:#10172a;text-decoration:none;font-size:15px;font-weight:700">Reply or continue</a>' +
+          '</td></tr></table>' +
+          '</td></tr></table></body></html>';
         const emailResult = await sendEmail(
           submission.email,
           "Congratulations - Your Information Has Been Approved",
-          acceptanceMessage + "\n\nReply here:\n" + replyUrl
+          acceptanceMessage + "\n\nReply or continue: " + replyUrl,
+          approvalHtml
         );
         emailSent = true;
         emailMessageId = emailResult.messageId;
@@ -292,10 +316,24 @@ app.post("/api/messages/send", async (req, res) => {
       const replyUrl =
         `${process.env.SITE_URL || "https://community-jath.onrender.com"}/reply` +
         `?email=${encodeURIComponent(email)}&name=${encodeURIComponent(recipient || "")}`;
+      const messageHtml =
+        '<html><body style="margin:0;padding:24px;background:#f3f5f7;font-family:Arial,sans-serif;color:#202124">' +
+        '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;margin:0 auto;background:#ffffff;border-radius:16px;border:1px solid #e5e7eb">' +
+        '<tr><td style="height:6px;background:#8debd5"></td></tr>' +
+        '<tr><td style="padding:28px 32px">' +
+        '<p style="margin:0 0 10px;color:#e17f95;font-size:12px;font-weight:700;letter-spacing:1.4px">COMMUNITY UPDATE</p>' +
+        '<h1 style="margin:0 0 14px;font-size:26px">' + escapeHtml(subject || "Community Giveaway Update") + '</h1>' +
+        '<p style="margin:0 0 22px;color:#4b5563;font-size:16px;line-height:1.7">' +
+        escapeHtml(message).replace(/\n/g, "<br>") + '</p>' +
+        '<table role="presentation" cellspacing="0" cellpadding="0"><tr><td style="border-radius:10px;background:#ff7f9f">' +
+        '<a href="' + escapeHtml(replyUrl) + '" style="display:inline-block;padding:14px 22px;color:#10172a;text-decoration:none;font-size:15px;font-weight:700">Reply</a>' +
+        '</td></tr></table>' +
+        '</td></tr></table></body></html>';
       emailResult = await sendEmail(
         email,
         subject || "Community Giveaway Update",
-        message + "\n\nReply here:\n" + replyUrl
+        message + "\n\nReply here:\n" + replyUrl,
+        messageHtml
       );
     }
 
